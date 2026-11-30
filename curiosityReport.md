@@ -8,6 +8,8 @@ This process is fairly straightforward. It's best utilized when you're working w
 
 The main drawbacks of this process include leaking trade secrets or other privacy concerns involved with sending your comapny code to an AI agent. Additionally, any AI usage comes with some cost. The cost for this process will scale along with the size and quantity of Pull Requests.
 
+The state-of-the-art or best rated AI code review tools include CodeRabbit, which can be used to review code both locally and in Git. This kind of tool indexes your whole repository and combines an LLM with static code analysis tools and can learn your company's procedures to give better feedback.
+
 The simplest way to apply this is to add a GitHub Actions workflow that triggers on Pull Request. You just need to add an AI API key like from ChatGPT. We will set up a GitHub Actions workflow that queries ChatGPT, delivers a set prompt, and automatically adds comments into the Pull Request based on the response.
 
 ## Setup Experiment
