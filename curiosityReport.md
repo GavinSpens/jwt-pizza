@@ -83,16 +83,16 @@ runs:
 This file simply runs the `.github/actions/ai-review/index.js` file we will create next with the provided inputs.
 
 ```js
-const core = require('@actions/core');
-const github = require('@actions/github');
-const OpenAI = require('openai');
-const fs = require('fs');
+const core = require("@actions/core");
+const github = require("@actions/github");
+const OpenAI = require("openai");
+const fs = require("fs");
 
 async function run() {
   try {
-    const openaiApiKey = core.getInput('openai-api-key');
-    const githubToken = core.getInput('github-token');
-    const changedFiles = core.getInput('changed-files').split(' ');
+    const openaiApiKey = core.getInput("openai-api-key");
+    const githubToken = core.getInput("github-token");
+    const changedFiles = core.getInput("changed-files").split(" ");
 
     const openai = new OpenAI({ apiKey: openaiApiKey });
     const octokit = github.getOctokit(githubToken);
@@ -115,17 +115,29 @@ async function run() {
 async function reviewFile(openai, octokit, owner, repo, pullNumber, filePath) {
   try {
     // Read file content
-    const fileContent = fs.readFileSync(filePath, 'utf8');
+    const fileContent = fs.readFileSync(filePath, "utf8");
 
     // Get file extension for language-specific prompts
-    const fileExtension = filePath.split('.').pop();
+    const fileExtension = filePath.split(".").pop();
 
     // Generate AI review
-    const review = await generateReview(openai, fileContent, filePath, fileExtension);
+    const review = await generateReview(
+      openai,
+      fileContent,
+      filePath,
+      fileExtension,
+    );
 
     if (review.issues.length > 0) {
       // Post review comments
-      await postReviewComments(octokit, owner, repo, pullNumber, filePath, review);
+      await postReviewComments(
+        octokit,
+        owner,
+        repo,
+        pullNumber,
+        filePath,
+        review,
+      );
     }
   } catch (error) {
     console.error(`Error reviewing file ${filePath}:`, error);
@@ -141,7 +153,7 @@ Next, add on the `getLanguagePrompt` and `generateReview` functions to generate 
 ```js
 function getLanguagePrompt(fileExtension) {
   const prompts = {
-    'js': `
+    js: `
       Analyze this JavaScript code for:
       - Potential security vulnerabilities (XSS, injection attacks)
       - Performance issues (unnecessary loops, memory leaks)
@@ -149,7 +161,7 @@ function getLanguagePrompt(fileExtension) {
       - Error handling
       - Code clarity and maintainability
     `,
-    'py': `
+    py: `
       Analyze this Python code for:
       - PEP 8 compliance
       - Security issues (SQL injection, unsafe eval)
@@ -157,7 +169,7 @@ function getLanguagePrompt(fileExtension) {
       - Proper exception handling
       - Type hints usage
     `,
-    'ts': `
+    ts: `
       Analyze this TypeScript code for:
       - Type safety issues
       - Proper interface usage
@@ -165,17 +177,17 @@ function getLanguagePrompt(fileExtension) {
       - Async/await best practices
       - Import/export organization
     `,
-    'java': `
+    java: `
       Analyze this Java code for:
       - Memory management issues
       - Thread safety concerns
       - Exception handling patterns
       - SOLID principles adherence
       - Resource cleanup (try-with-resources)
-    `
+    `,
   };
 
-  return prompts[fileExtension] || prompts['js'];
+  return prompts[fileExtension] || prompts["js"];
 }
 
 async function generateReview(openai, fileContent, filePath, fileExtension) {
@@ -207,36 +219,43 @@ async function generateReview(openai, fileContent, filePath, fileExtension) {
   `;
 
   const response = await openai.chat.completions.create({
-    model: 'gpt-4o-mini', // Cost-effective model
-    messages: [{ role: 'user', content: prompt }],
+    model: "gpt-4o-mini", // Cost-effective model
+    messages: [{ role: "user", content: prompt }],
     temperature: 0.1,
-    max_tokens: 1000
+    max_tokens: 1000,
   });
 
   try {
     return JSON.parse(response.choices[0].message.content);
   } catch (error) {
-    console.error('Failed to parse AI response:', error);
-    return { issues: [], summary: 'Failed to analyze code' };
+    console.error("Failed to parse AI response:", error);
+    return { issues: [], summary: "Failed to analyze code" };
   }
 }
 ```
 
-This will request for the AI to send back a response in a parseable JSON format we can use for the next step. 
+This will request for the AI to send back a response in a parseable JSON format we can use for the next step.
 Finally, we add the `postReviewComments` function to put the AI comments directly into your pull request.
 
 ```js
-async function postReviewComments(octokit, owner, repo, pullNumber, filePath, review) {
+async function postReviewComments(
+  octokit,
+  owner,
+  repo,
+  pullNumber,
+  filePath,
+  review,
+) {
   // Get PR diff to find line numbers
   const { data: pullRequest } = await octokit.rest.pulls.get({
     owner,
     repo,
-    pull_number: pullNumber
+    pull_number: pullNumber,
   });
 
   // Post individual line comments for specific issues
   for (const issue of review.issues) {
-    if (issue.line && issue.severity !== 'low') {
+    if (issue.line && issue.severity !== "low") {
       await octokit.rest.pulls.createReviewComment({
         owner,
         repo,
@@ -244,7 +263,7 @@ async function postReviewComments(octokit, owner, repo, pullNumber, filePath, re
         commit_id: pullRequest.head.sha,
         path: filePath,
         line: issue.line,
-        body: formatComment(issue)
+        body: formatComment(issue),
       });
     }
   }
@@ -255,16 +274,16 @@ async function postReviewComments(octokit, owner, repo, pullNumber, filePath, re
       owner,
       repo,
       issue_number: pullNumber,
-      body: formatSummaryComment(filePath, review)
+      body: formatSummaryComment(filePath, review),
     });
   }
 }
 
 function formatComment(issue) {
   const emoji = {
-    'high': '🚨',
-    'medium': '⚠️',
-    'low': '💡'
+    high: "🚨",
+    medium: "⚠️",
+    low: "💡",
   };
 
   return `
@@ -280,8 +299,10 @@ ${issue.suggestion}
 }
 
 function formatSummaryComment(filePath, review) {
-  const highIssues = review.issues.filter(i => i.severity === 'high').length;
-  const mediumIssues = review.issues.filter(i => i.severity === 'medium').length;
+  const highIssues = review.issues.filter((i) => i.severity === "high").length;
+  const mediumIssues = review.issues.filter(
+    (i) => i.severity === "medium",
+  ).length;
 
   return `
 ## 🤖 AI Code Review Summary for \`${filePath}\`
@@ -300,3 +321,7 @@ ${review.summary}
 With this all put together, we should now have an automated API call to ChatGPT whenever we post a Pull Request that will give us feedback on our code automatically.
 The only thing left we need to do is add the secrets to github and create a pull request to test it out.
 The `GITHUB_TOKEN` is automatically available, so you just need to add an `OPENAI_API_KEY`.
+
+## Conclusion
+
+Before using this tool, teams should consider the privacy and cost concerns mentioned above, but this tool can assist in code reviews if used properly. I thought this was a really interesting use of automation to make more problems surface earlier in the code review stage.
