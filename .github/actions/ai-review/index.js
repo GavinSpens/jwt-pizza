@@ -1,7 +1,7 @@
-const core = require("@actions/core");
-const github = require("@actions/github");
-const OpenAI = require("openai");
-const fs = require("fs");
+import * as core from "@actions/core";
+import * as github from "@actions/github";
+import OpenAI from "openai";
+import fs from "node:fs";
 
 async function run() {
   try {

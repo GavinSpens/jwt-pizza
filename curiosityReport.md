@@ -300,3 +300,7 @@ ${review.summary}
 With this all put together, we should now have an automated API call to ChatGPT whenever we post a Pull Request that will give us feedback on our code automatically.
 The only thing left we need to do is add the secrets to github and create a pull request to test it out.
 The `GITHUB_TOKEN` is automatically available, so you just need to add an `OPENAI_API_KEY`.
+
+## Conclusion
+
+Before using this tool, teams should consider the privacy and cost concerns mentioned above, but this tool can assist in code reviews if used properly. I thought this was a really interesting use of automation to make more problems surface earlier in the code review stage.
